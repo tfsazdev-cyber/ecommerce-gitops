@@ -13,6 +13,8 @@ spec:
       labels:
         app: postgres
     spec:
+      serviceAccountName: postgres-sa
+      automountServiceAccountToken: false
       containers:
         - name: postgres
           image: postgres:16-alpine
@@ -64,6 +66,8 @@ spec:
       labels:
         app: redis
     spec:
+      serviceAccountName: redis-sa
+      automountServiceAccountToken: false
       containers:
         - name: redis
           image: redis:7-alpine

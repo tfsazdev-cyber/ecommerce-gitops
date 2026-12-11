@@ -4,7 +4,7 @@ metadata:
   name: api-gateway
   namespace: ecommerce
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: api-gateway
@@ -13,6 +13,8 @@ spec:
       labels:
         app: api-gateway
     spec:
+      serviceAccountName: api-gateway-sa
+      automountServiceAccountToken: false
       containers:
         - name: nginx
           image: nginx:1.27-alpine
