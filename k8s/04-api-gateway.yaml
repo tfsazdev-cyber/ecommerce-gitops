@@ -4,7 +4,7 @@ metadata:
   name: api-gateway
   namespace: ecommerce
 spec:
-  replicas: 2
+  replicas: 1
   selector:
     matchLabels:
       app: api-gateway
@@ -13,8 +13,6 @@ spec:
       labels:
         app: api-gateway
     spec:
-      serviceAccountName: api-gateway-sa
-      automountServiceAccountToken: false
       containers:
         - name: nginx
           image: nginx:1.27-alpine
@@ -48,10 +46,9 @@ metadata:
   name: api-gateway
   namespace: ecommerce
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: api-gateway
   ports:
     - port: 80
       targetPort: 80
-      nodePort: 30081
