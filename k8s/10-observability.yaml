@@ -21,7 +21,7 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: ecommerce-alert-rules
-  namespace: ecommerce
+  namespace: monitoring
   labels:
     release: monitoring
 spec:
@@ -30,14 +30,17 @@ spec:
       interval: 15s
       rules:
         - alert: EcommerceServiceDown
-          expr: up{namespace="ecommerce", job=~"product-service|order-service"} == 0
+          expr: |
+            (up{namespace="ecommerce", job=~"product-service|order-service"} == 0)
+            or absent(up{namespace="ecommerce", job="order-service"})
+            or absent(up{namespace="ecommerce", job="product-service"})
           for: 30s
           labels:
-            severity: critical
-            namespace: ecommerce
+            severity: warning
+            target_namespace: ecommerce
           annotations:
-            summary: "Ecommerce service {{ $labels.job }} is unreachable"
-            description: "Prometheus failed to scrape {{ $labels.instance }} in namespace ecommerce for over 30s."
+            summary: "Ecommerce service {{ $labels.job }} is down or scaled to zero"
+            description: "Prometheus lost active scrape targets for {{ $labels.job }} in namespace ecommerce for over 30s."
         - alert: EcommerceContainerCPUThrottlingHigh
           expr: |
             sum by (namespace, pod, container) (
@@ -50,16 +53,7 @@ spec:
           for: 1m
           labels:
             severity: warning
-            namespace: ecommerce
+            target_namespace: ecommerce
           annotations:
             summary: "High CPU throttling on {{ $labels.pod }} ({{ $labels.container }})"
             description: "Container {{ $labels.container }} in pod {{ $labels.pod }} exceeded 25% CFS CPU throttling."
-        - alert: EcommercePodNotReady
-          expr: kube_pod_status_ready{namespace="ecommerce", condition="true"} == 0
-          for: 1m
-          labels:
-            severity: warning
-            namespace: ecommerce
-          annotations:
-            summary: "Ecommerce pod {{ $labels.pod }} is not ready"
-            description: "Pod {{ $labels.pod }} has failed readiness checks for more than 1 minute."
