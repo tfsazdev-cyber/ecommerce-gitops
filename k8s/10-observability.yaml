@@ -1,0 +1,65 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ecommerce-microservices
+  namespace: ecommerce
+  labels:
+    release: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - ecommerce
+  selector:
+    matchLabels:
+      monitoring: enabled
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ecommerce-alert-rules
+  namespace: ecommerce
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: ecommerce.rules
+      interval: 15s
+      rules:
+        - alert: EcommerceServiceDown
+          expr: up{namespace="ecommerce", job=~"product-service|order-service"} == 0
+          for: 30s
+          labels:
+            severity: critical
+            namespace: ecommerce
+          annotations:
+            summary: "Ecommerce service {{ $labels.job }} is unreachable"
+            description: "Prometheus failed to scrape {{ $labels.instance }} in namespace ecommerce for over 30s."
+        - alert: EcommerceContainerCPUThrottlingHigh
+          expr: |
+            sum by (namespace, pod, container) (
+              rate(container_cpu_cfs_throttled_periods_total{namespace="ecommerce", container!=""}[2m])
+            )
+            /
+            sum by (namespace, pod, container) (
+              rate(container_cpu_cfs_periods_total{namespace="ecommerce", container!=""}[2m])
+            ) > 0.25
+          for: 1m
+          labels:
+            severity: warning
+            namespace: ecommerce
+          annotations:
+            summary: "High CPU throttling on {{ $labels.pod }} ({{ $labels.container }})"
+            description: "Container {{ $labels.container }} in pod {{ $labels.pod }} exceeded 25% CFS CPU throttling."
+        - alert: EcommercePodNotReady
+          expr: kube_pod_status_ready{namespace="ecommerce", condition="true"} == 0
+          for: 1m
+          labels:
+            severity: warning
+            namespace: ecommerce
+          annotations:
+            summary: "Ecommerce pod {{ $labels.pod }} is not ready"
+            description: "Pod {{ $labels.pod }} has failed readiness checks for more than 1 minute."
